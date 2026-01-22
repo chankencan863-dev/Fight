@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PixiJS Mobile Game Pro</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #1a1a1a; touch-action: none; }
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+    <!-- Import PixiJS & Pixi Sound -->
+    <script src="https://pixijs.download"></script>
+    <script src="https://cdn.jsdelivr.net"></script>
+
+    <script>
+        (async () => {
+            // 1. Inisialisasi Aplikasi
+            const app = new PIXI.Application();
+            await app.init({ 
+                background: '#1e272e', 
+                resizeTo: window,
+                antialias: true 
+            });
+            document.body.appendChild(app.canvas);
+
+            // 2. Load Assets (Gambar & Suara)
+            // Ganti URL ini dengan path file lokal Anda jika ada
+            PIXI.Assets.add({ alias: 'player', src: 'https://pixijs.com' });
+            PIXI.Assets.add({ alias: 'ball', src: 'https://pixijs.com' });
+            
+            const textures = await PIXI.Assets.load(['player', 'ball']);
+            
+            // Load Suara (Contoh menggunakan beep sederhana)
+            const catchSound = PIXI.sound.Sound.from({
+                url: 'https://pixijs.io',
+                preload: true
+            });
+
+            // 3. Variabel Game
+            let score = 0;
+            let baseSpeed = 4;
+            let currentSpeed = baseSpeed;
+
+            // 4. Membuat Sprite Pemain
+            const player = new PIXI.Sprite(textures.player);
+            player.anchor.set(0.5, 1); // Titik tumpu di tengah bawah
+            player.x = app.screen.width / 2;
+            player.y = app.screen.height - 30;
+            player.scale.set(1.5); // Perbesar sprite
+            app.stage.addChild(player);
+
+            // 5. Membuat Sprite Bola
+            const ball = new PIXI.Sprite(textures.ball);
+            ball.anchor.set(0.5);
+            
+            function resetBall() {
+                ball.x = Math.random() * (app.screen.width - 50) + 25;
+                ball.y = -50;
+                // Tingkat Kesulitan: Speed bertambah setiap skor naik
+                currentSpeed = baseSpeed + (score * 0.5);
+            }
+            resetBall();
+            app.stage.addChild(ball);
+
+            // 6. UI Skor & Info Level
+            const scoreText = new PIXI.Text({
+                text: 'Skor: 0 | Speed: 4',
+                style: { fill: '#ffffff', fontSize: 20, fontWeight: 'bold' }
+            });
+            scoreText.x = 20;
+            scoreText.y = 20;
+            app.stage.addChild(scoreText);
+
+            // 7. Kontrol Sentuh Mobile
+            app.stage.eventMode = 'static';
+            app.stage.hitArea = app.screen;
+            app.stage.on('pointermove', (e) => {
+                player.x = e.global.x;
+                // Batasi agar tidak keluar layar
+                if (player.x < 30) player.x = 30;
+                if (player.x > app.screen.width - 30) player.x = app.screen.width - 30;
+            });
+
+            // 8. Game Loop
+            app.ticker.add(() => {
+                ball.y += currentSpeed;
+                ball.rotation += 0.1; // Animasi rotasi bola
+
+                // Jika bola jatuh (Game Over Reset)
+                if (ball.y > app.screen.height + 50) {
+                    score = 0;
+                    currentSpeed = baseSpeed;
+                    updateUI();
+                    resetBall();
+                }
+
+                // Cek Tabrakan (Hit Test)
+                // Menggunakan jarak antar titik pusat (lebih akurat untuk lingkaran/bola)
+                const dx = ball.x - player.x;
+                const dy = ball.y - (player.y - 30);
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < 45) { // Jika jarak lebih kecil dari radius gabungan
+                    score++;
+                    catchSound.play(); // Putar suara
+                    updateUI();
+                    resetBall();
+                }
+            });
+
+            function updateUI() {
+                scoreText.text = `Skor: ${score} | Speed: ${currentSpeed.toFixed(1)}`;
+            }
+
+        })();
+    </script>
+</body>
+</html>
